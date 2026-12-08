@@ -66,7 +66,10 @@ footer{margin-top:34px;color:var(--mute);font-size:13px}
   <footer>房主（開房的人）的頁面要一直開著，關掉遊戲就會中斷。比對時忽略空白、標點和大小寫。</footer>
 </div>
 
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+window.onerror=function(m,s,l){var n=document.getElementById('note');if(n)n.textContent='程式錯誤（請截圖給開發者）：'+m+' 第'+l+'行';var st=document.getElementById('status');if(st)st.textContent='發生錯誤';};
+if(location.protocol==='file:'||location.protocol==='content:'||location.protocol==='blob:'){document.getElementById('note').textContent='你是直接打開檔案。請改用 GitHub Pages 的網址（https://帳號.github.io/tongci/）打開。';}
+</script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -268,15 +271,26 @@ function renderHist(){
 
 /* ---------- 啟動 ---------- */
 if(room&&!/^[a-z0-9]{4,12}$/.test(room)){note('房間連結格式不對。');room=null}
-if(typeof Peer==='undefined'){note('連線元件載入失敗，請檢查網路後重新整理。');render()}
-else if(!room)render();
-else{
-  isHost=params.get('host')==='1'||LS.get('tc-hostof')===room;
-  if(isHost){LS.set('tc-hostof',room);if(params.get('host'))history.replaceState(null,'','?room='+room);
-    try{G=JSON.parse(LS.get('tc-host-'+room))||freshGame()}catch(e){G=freshGame()}
-    view=viewFor(cid);render();hostOpen()}
-  else{render();guestOpen()}
+function boot(){
+if(!room){render();return}
+isHost=params.get('host')==='1'||LS.get('tc-hostof')===room;
+if(isHost){LS.set('tc-hostof',room);if(params.get('host'))history.replaceState(null,'','?room='+room);
+  try{G=JSON.parse(LS.get('tc-host-'+room))||freshGame()}catch(e){G=freshGame()}
+  view=viewFor(cid);render();hostOpen()}
+else{render();guestOpen()}
 }
+const LIBS=['https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js','https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'];
+function loadLib(i){
+  if(typeof Peer!=='undefined'){boot();return}
+  if(i>=LIBS.length){$('#status').textContent='載入失敗';note('連線元件下載不了。請換個網路（例如改用行動網路或換 Wi‑Fi）後重新整理。');return}
+  $('#status').textContent='載入連線元件中…';
+  const s=document.createElement('script');let done=false;
+  const t=setTimeout(()=>{if(!done){done=true;s.remove();loadLib(i+1)}},8000);
+  s.onload=()=>{if(done)return;done=true;clearTimeout(t);typeof Peer!=='undefined'?boot():loadLib(i+1)};
+  s.onerror=()=>{if(done)return;done=true;clearTimeout(t);loadLib(i+1)};
+  s.src=LIBS[i];document.body.appendChild(s);
+}
+render();loadLib(0);
 }
 </script>
 </body>
