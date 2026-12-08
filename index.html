@@ -71,7 +71,7 @@ window.onerror=function(m,s,l){var n=document.getElementById('note');if(n)n.text
 if(location.protocol==='file:'||location.protocol==='content:'||location.protocol==='blob:'){document.getElementById('note').textContent='你是直接打開檔案。請改用 GitHub Pages 的網址（https://帳號.github.io/tongci/）打開。';}
 </script>
 <script>
-{
+(function(){"use strict";
 const $=s=>document.querySelector(s);
 const el=(t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e};
 const norm=w=>String(w||'').normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]/gu,'');
@@ -291,7 +291,7 @@ function loadLib(i){
   s.src=LIBS[i];document.body.appendChild(s);
 }
 render();loadLib(0);
-}
+})();
 </script>
 </body>
 </html>
