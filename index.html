@@ -52,8 +52,9 @@ form.say input{flex:1 1 200px;min-height:52px;padding:0 14px;font-size:18px;bord
 .sum .box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px}
 .sum .k{font-size:14px;font-weight:700;color:var(--mute)}.sum .v{font-size:20px;font-weight:900;line-height:1.2;margin:2px 0}
 footer{margin-top:34px;color:var(--mute);font-size:13px;padding-bottom:70px}
-.card.tap{cursor:pointer}.card.tap:hover{border-color:#bfc7d6}
-.card .act{font-size:12px;color:var(--mute);margin-top:4px}
+.card .act{display:flex;gap:8px;margin-top:8px}
+.card .fx{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.85);font-size:22px;cursor:pointer}
+.card .fx:active{transform:scale(.92)}
 .card.hit{animation:hit .5s ease-out}
 @keyframes hit{0%,100%{transform:none}20%{transform:translateX(-6px) rotate(-3deg)}40%{transform:translateX(6px) rotate(3deg)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
 .shake{animation:shake .6s ease-out}
@@ -80,6 +81,11 @@ footer{margin-top:34px;color:var(--mute);font-size:13px;padding-bottom:70px}
 .boom span{font-size:min(40vw,220px);line-height:1;animation:pop .9s ease-out both}
 @keyframes pop{0%{transform:scale(.2);opacity:0}25%{transform:scale(1.15);opacity:1}70%{transform:scale(1);opacity:1}100%{transform:scale(1.4);opacity:0}}
 .rain{position:fixed;top:-60px;z-index:49;font-size:42px;pointer-events:none;animation:fall 1.4s ease-in forwards}
+@media(min-width:1000px){body.side{padding-right:340px}
+body.side #chatSheet{top:0;left:auto;right:0;bottom:0;width:340px;max-width:none;margin:0;border-radius:0;box-shadow:none;border-left:1px solid var(--line);display:flex;flex-direction:column;padding:18px 16px}
+body.side #chatSheet .msgs{flex:1;height:auto}
+body.side #chatClose{display:none}
+body.side .toasts{right:340px}}
 @keyframes fall{to{transform:translateY(115vh) rotate(260deg)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -99,10 +105,6 @@ footer{margin-top:34px;color:var(--mute);font-size:13px;padding-bottom:70px}
   <div class="hd"><b>聊天</b><button class="btn ghost" id="chatClose">關閉</button></div>
   <div class="msgs" id="msgs"></div>
   <form class="chatf" id="chatForm"><input id="chatIn" maxlength="200" placeholder="說點什麼…" autocomplete="off" aria-label="訊息"><button class="btn hot">送出</button></form>
-</div>
-<div class="sheet" id="fxSheet" hidden role="dialog" aria-label="互動">
-  <div class="hd"><b id="fxTitle">對隊友</b><button class="btn ghost" id="fxClose">取消</button></div>
-  <div class="fxbtns"><button class="btn" id="fxBump">👊 擊拳</button><button class="btn" id="fxPoop">💩 大便攻擊</button></div>
 </div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
@@ -261,7 +263,9 @@ function renderJoin(brd){
     f.onsubmit=ev=>{ev.preventDefault();const n=i.value.trim().slice(0,12);if(!n){i.focus();return}LS.set('tc-name',n);LS.set('tc-joined-'+room,'1');send({t:'hello',cid,name:n})}});
 }
 function playerCards(brd,list,fn){const b=el('div','board');list.forEach(c=>{const d=fn(c);d.dataset.cid=c;
-  if(c!==view.me&&joined()&&view.players.some(p=>p.cid===c)){d.classList.add('tap');d.tabIndex=0;d.setAttribute('role','button');d.append(el('div','act','點我 👊 / 💩'));d.onclick=()=>openFx(c);d.onkeydown=e=>{if(e.key==='Enter')openFx(c)}}
+  if(c!==view.me&&joined()&&view.players.some(p=>p.cid===c)){const a=el('div','act');
+    const nm=nameOf(c),b1=el('button','fx','👊'),b2=el('button','fx','💩');b1.setAttribute('aria-label','跟 '+nm+' 擊拳');b2.setAttribute('aria-label','對 '+nm+' 丟大便');
+    b1.onclick=()=>send({t:'fx',to:c,kind:'bump'});b2.onclick=()=>send({t:'fx',to:c,kind:'poop'});a.append(b1,b2);d.append(a)}
   b.append(d)});brd.append(b)}
 function renderLobby(brd){
   playerCards(brd,view.players.map(p=>p.cid),c=>{const p=view.players.find(x=>x.cid===c),d=el('div','card done'+(c===view.me?' me':'')+(p.on?'':' off'));d.append(el('div','who',c===view.me?'你':(p.on?'在線':'離線')),el('div','w',p.name));return d});
@@ -341,9 +345,12 @@ function renderHist(){
 }
 
 /* ---------- 聊天與互動 ---------- */
+const wide=matchMedia('(min-width:1000px)');
 let chatOpen=false,seen=+(LS.get('tc-seen-'+room)||0),chatLen=-1,fxTarget=null;
 function renderChat(){
-  const ok=!!(view&&joined());$('#chatBtn').hidden=!ok||chatOpen;
+  const ok=!!(view&&joined());document.body.classList.toggle('side',ok&&wide.matches);
+  if(ok&&wide.matches&&!chatOpen){chatOpen=true;$('#chatSheet').hidden=false;chatLen=-1}
+  $('#chatBtn').hidden=!ok||chatOpen;
   if(!ok){$('#chatSheet').hidden=true;return}
   const ch=view.chat||[],last=ch.length?ch[ch.length-1].ts:0;
   if(chatOpen&&last>seen){seen=last;LS.set('tc-seen-'+room,String(seen))}
@@ -354,15 +361,11 @@ function renderChat(){
   ch.forEach(m=>{const d=el('div','msg'+(m.from===view.me?' mine':''));if(m.from!==view.me)d.append(el('span','nm',m.name));d.append(document.createTextNode(m.text));box.append(d)});
   if(atEnd||chatOpen)box.scrollTop=box.scrollHeight;
 }
-function setChat(o){chatOpen=o;$('#chatSheet').hidden=!o;if(o){$('#fxSheet').hidden=true;chatLen=-1}renderChat();if(o)setTimeout(()=>{const b=$('#msgs');b.scrollTop=b.scrollHeight},0)}
+function setChat(o){chatOpen=o;$('#chatSheet').hidden=!o;if(o){chatLen=-1}renderChat();if(o)setTimeout(()=>{const b=$('#msgs');b.scrollTop=b.scrollHeight},0)}
 $('#chatBtn').onclick=()=>setChat(true);
+wide.addEventListener('change',()=>{if(!wide.matches)setChat(false);else renderChat()});
 $('#chatClose').onclick=()=>setChat(false);
 $('#chatForm').onsubmit=e=>{e.preventDefault();const i=$('#chatIn'),t=i.value.trim();if(!t)return;send({t:'chat',text:t});i.value='';i.focus()};
-function openFx(c){fxTarget=c;$('#fxTitle').textContent='對 '+nameOf(c);$('#fxSheet').hidden=false;$('#chatSheet').hidden=true;chatOpen=false;renderChat()}
-function closeFx(){fxTarget=null;$('#fxSheet').hidden=true;renderChat()}
-$('#fxClose').onclick=closeFx;
-$('#fxBump').onclick=()=>{if(fxTarget)send({t:'fx',to:fxTarget,kind:'bump'});closeFx()};
-$('#fxPoop').onclick=()=>{if(fxTarget)send({t:'fx',to:fxTarget,kind:'poop'});closeFx()};
 function toast(t){const d=el('div','toast',t);$('#toasts').append(d);setTimeout(()=>d.remove(),2600);const all=$('#toasts').children;if(all.length>3)all[0].remove()}
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function fxShow(e){
