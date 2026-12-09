@@ -51,7 +51,36 @@ form.say input{flex:1 1 200px;min-height:52px;padding:0 14px;font-size:18px;bord
 .sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:12px}
 .sum .box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px}
 .sum .k{font-size:14px;font-weight:700;color:var(--mute)}.sum .v{font-size:20px;font-weight:900;line-height:1.2;margin:2px 0}
-footer{margin-top:34px;color:var(--mute);font-size:13px}
+footer{margin-top:34px;color:var(--mute);font-size:13px;padding-bottom:70px}
+.card.tap{cursor:pointer}.card.tap:hover{border-color:#bfc7d6}
+.card .act{font-size:12px;color:var(--mute);margin-top:4px}
+.card.hit{animation:hit .5s ease-out}
+@keyframes hit{0%,100%{transform:none}20%{transform:translateX(-6px) rotate(-3deg)}40%{transform:translateX(6px) rotate(3deg)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+.shake{animation:shake .6s ease-out}
+@keyframes shake{0%,100%{transform:none}15%{transform:translate(-10px,4px)}30%{transform:translate(10px,-4px)}45%{transform:translate(-8px,2px)}60%{transform:translate(8px,-2px)}75%{transform:translate(-4px,0)}}
+.chatbtn{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:20;min-height:52px;padding:0 18px;border-radius:99px;border:0;background:var(--hot);color:#fff;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.18);cursor:pointer}
+.chatbtn .badge{display:inline-block;min-width:22px;margin-left:6px;padding:0 6px;border-radius:99px;background:#fff;color:var(--hot);font-size:13px;line-height:22px}
+.chatbtn .badge:empty{display:none}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.15);padding:14px 16px calc(14px + env(safe-area-inset-bottom));max-width:680px;margin:0 auto}
+.sheet[hidden]{display:none}
+.sheet .hd{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sheet .hd b{font-size:18px}
+.msgs{height:min(46vh,360px);overflow-y:auto;margin:10px 0;padding:4px 2px;display:flex;flex-direction:column;gap:6px}
+.msg{max-width:82%;padding:7px 12px;border-radius:14px;background:var(--soft);align-self:flex-start;overflow-wrap:anywhere}
+.msg.mine{align-self:flex-end;background:#dbe7ff}
+.msg .nm{display:block;font-size:12px;color:var(--mute);font-weight:700}
+.msg.sys{align-self:center;background:transparent;color:var(--mute);font-size:13px;padding:2px}
+.chatf{display:flex;gap:8px}.chatf input{flex:1;min-height:48px;padding:0 12px;border-radius:12px;border:1px solid #cfcfca;font-size:16px}
+.fxbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.fxbtns .btn{min-height:64px;font-size:18px}
+.toasts{position:fixed;top:12px;left:0;right:0;z-index:40;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+.toast{background:#1f2328;color:#fff;padding:8px 14px;border-radius:99px;font-size:15px;max-width:92vw;animation:tin .25s ease-out}
+@keyframes tin{from{opacity:0;transform:translateY(-8px)}}
+.boom{position:fixed;inset:0;z-index:50;display:grid;place-items:center;pointer-events:none}
+.boom span{font-size:min(40vw,220px);line-height:1;animation:pop .9s ease-out both}
+@keyframes pop{0%{transform:scale(.2);opacity:0}25%{transform:scale(1.15);opacity:1}70%{transform:scale(1);opacity:1}100%{transform:scale(1.4);opacity:0}}
+.rain{position:fixed;top:-60px;z-index:49;font-size:42px;pointer-events:none;animation:fall 1.4s ease-in forwards}
+@keyframes fall{to{transform:translateY(115vh) rotate(260deg)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -65,6 +94,17 @@ footer{margin-top:34px;color:var(--mute);font-size:13px}
   <section class="hist" id="hist" hidden><h3>每一輪</h3><ol id="histList"></ol></section>
   <footer>房主（開房的人）的頁面要一直開著，關掉遊戲就會中斷。比對時忽略空白、標點和大小寫。</footer>
 </div>
+<button class="chatbtn" id="chatBtn" hidden>💬 聊天<span class="badge" id="badge"></span></button>
+<div class="sheet" id="chatSheet" hidden role="dialog" aria-label="聊天">
+  <div class="hd"><b>聊天</b><button class="btn ghost" id="chatClose">關閉</button></div>
+  <div class="msgs" id="msgs"></div>
+  <form class="chatf" id="chatForm"><input id="chatIn" maxlength="200" placeholder="說點什麼…" autocomplete="off" aria-label="訊息"><button class="btn hot">送出</button></form>
+</div>
+<div class="sheet" id="fxSheet" hidden role="dialog" aria-label="互動">
+  <div class="hd"><b id="fxTitle">對隊友</b><button class="btn ghost" id="fxClose">取消</button></div>
+  <div class="fxbtns"><button class="btn" id="fxBump">👊 擊拳</button><button class="btn" id="fxPoop">💩 大便攻擊</button></div>
+</div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
 
 <script>
 window.onerror=function(m,s,l){var n=document.getElementById('note');if(n)n.textContent='程式錯誤（請截圖給開發者）：'+m+' 第'+l+'行';var st=document.getElementById('status');if(st)st.textContent='發生錯誤';};
@@ -88,11 +128,14 @@ let isHost=false,view=null,myWord='',peer=null,conn=null,conns=new Map(),ctlKey=
 
 /* ---------- 遊戲邏輯（只在房主那台跑） ---------- */
 let G=null;
-const freshGame=()=>({players:[],phase:'lobby',round:0,part:[],words:{},history:[]});
+const freshTally=()=>({bump:{},poopSent:{},poopGot:{}});
+const freshGame=()=>({players:[],phase:'lobby',round:0,part:[],words:{},history:[],chat:[],tally:freshTally()});
+const lastFx={};
 function hostSave(){LS.set('tc-host-'+room,JSON.stringify(G))}
 function online(c){return c===cid||[...conns.values()].some(x=>x.cid===c&&x.open)}
 function stats(words,part){const g={};part.forEach(c=>{const k=norm(words[c]);(g[k]=g[k]||[]).push(c)});const sizes=Object.values(g).map(a=>a.length);return{n:part.length,max:Math.max(...sizes),distinct:sizes.length}}
-function rating(st){if(st.max===st.n)return['全員一致',''];if(st.max*2>st.n)return['默契佳',''];if(st.max>=2)return['有點默契',''];return['各想各的','bad']}
+function rating(st){if(st.max===st.n)return['全員一致',''];if(st.n>=3&&st.max===st.n-1)return['差一點！',''];if(st.max*2>st.n)return['默契佳',''];if(st.max>=2)return['有點默契',''];return['各想各的','bad']}
+function oddOne(h){if(h.st.n<3||h.st.max!==h.st.n-1)return null;const g={};h.part.forEach(c=>{const k=norm(h.words[c]);(g[k]=g[k]||[]).push(c)});return Object.values(g).find(a=>a.length===1)[0]}
 function maybeReveal(){
   if(G.phase!=='play')return;
   if(!G.part.length||!G.part.every(c=>G.words[c]))return;
@@ -114,14 +157,21 @@ function handle(from,m){
   else if(m.t==='next'&&G.phase==='reveal')startRound();
   else if(m.t==='end'&&(G.phase==='reveal'||G.phase==='play'))G.phase='over';
   else if(m.t==='skip'&&G.phase==='play'){G.part=G.part.filter(c=>online(c)||G.words[c]);maybeReveal()}
-  else if(m.t==='again'&&G.phase==='over'){const pl=G.players;G=freshGame();G.players=pl}
+  else if(m.t==='again'&&G.phase==='over'){const pl=G.players,ch=G.chat;G=freshGame();G.players=pl;G.chat=ch}
+  else if(m.t==='chat'){const t=String(m.text||'').trim().slice(0,200);if(!t)return;G.chat.push({from,name:p.name,text:t,ts:Date.now()});if(G.chat.length>80)G.chat=G.chat.slice(-80)}
+  else if(m.t==='fx'){const to=G.players.find(x=>x.cid===m.to),k=m.kind==='poop'?'poop':'bump';
+    if(!to||to.cid===from)return;const now=Date.now();if(now-(lastFx[from]||0)<700)return;lastFx[from]=now;
+    const T=G.tally;if(k==='bump')T.bump[from]=(T.bump[from]||0)+1;else{T.poopSent[from]=(T.poopSent[from]||0)+1;T.poopGot[to.cid]=(T.poopGot[to.cid]||0)+1}
+    const ev={t:'fx',kind:k,from,to:to.cid,fromName:p.name,toName:to.name};
+    for(const x of conns.values())if(x.open&&x.cid){try{x.send(ev)}catch(e){}}
+    fxShow(ev)}
   else if(m.t==='leave'){G.players=G.players.filter(x=>x.cid!==from);G.part=G.part.filter(c=>c!==from);maybeReveal()}
   broadcast();
 }
 function viewFor(c){
   return{phase:G.phase,round:G.round,me:c,
     players:G.players.map(p=>({cid:p.cid,name:p.name,on:online(p.cid)})),
-    part:G.part,done:G.part.filter(x=>G.words[x]),mine:G.words[c]||'',history:G.history};
+    part:G.part,done:G.part.filter(x=>G.words[x]),mine:G.words[c]||'',history:G.history,chat:G.chat,tally:G.tally};
 }
 function broadcast(){
   hostSave();
@@ -164,7 +214,7 @@ function dial(){
   if(conn&&conn.open)return;
   conn=peer.connect(PREFIX+room,{reliable:true});
   conn.on('open',()=>{note('');const n=LS.get('tc-name');if(n&&LS.get('tc-joined-'+room))conn.send({t:'hello',cid,name:n});else conn.send({t:'peek',cid});setStatus()});
-  conn.on('data',m=>{if(m&&m.t==='view'){view=m.v;render()}});
+  conn.on('data',m=>{if(m&&m.t==='view'){view=m.v;render()}else if(m&&m.t==='fx')fxShow(m)});
   conn.on('close',()=>{note('和房主斷線了，重新連線中…');setStatus();later()});
   conn.on('error',()=>later());
 }
@@ -183,6 +233,7 @@ const nameOf=c=>(view.players.find(p=>p.cid===c)||{}).name||'?';
 const joined=()=>view&&view.players.some(p=>p.cid===view.me);
 
 function render(){
+  renderChat();
   setStatus();const top=$('#top'),brd=$('#brd');top.textContent='';brd.textContent='';
   if(!room){renderHome();renderHist();return}
   if(!view){ctl('wait',()=>{});renderHist();return}
@@ -209,7 +260,9 @@ function renderJoin(brd){
     if(view.phase!=='lobby')c.append(el('p','hint','遊戲已經在進行，加入後從下一輪開始一起玩。'));
     f.onsubmit=ev=>{ev.preventDefault();const n=i.value.trim().slice(0,12);if(!n){i.focus();return}LS.set('tc-name',n);LS.set('tc-joined-'+room,'1');send({t:'hello',cid,name:n})}});
 }
-function playerCards(brd,list,fn){const b=el('div','board');list.forEach(c=>b.append(fn(c)));brd.append(b)}
+function playerCards(brd,list,fn){const b=el('div','board');list.forEach(c=>{const d=fn(c);d.dataset.cid=c;
+  if(c!==view.me&&joined()&&view.players.some(p=>p.cid===c)){d.classList.add('tap');d.tabIndex=0;d.setAttribute('role','button');d.append(el('div','act','點我 👊 / 💩'));d.onclick=()=>openFx(c);d.onkeydown=e=>{if(e.key==='Enter')openFx(c)}}
+  b.append(d)});brd.append(b)}
 function renderLobby(brd){
   playerCards(brd,view.players.map(p=>p.cid),c=>{const p=view.players.find(x=>x.cid===c),d=el('div','card done'+(c===view.me?' me':'')+(p.on?'':' off'));d.append(el('div','who',c===view.me?'你':(p.on?'在線':'離線')),el('div','w',p.name));return d});
   const on=view.players.filter(p=>p.on).length;
@@ -243,7 +296,7 @@ function revealCards(brd,h){
 function renderReveal(brd){
   const h=view.history[view.history.length-1];revealCards(brd,h);
   const [lab]=rating(h.st);
-  ctl(`rev-${h.round}`,c=>{const p=el('div','panel');p.append(el('h2',null,`還沒一致・${lab}`),el('p',null,`${h.st.n} 人裡最多 ${h.st.max} 人寫一樣，共 ${h.st.distinct} 種詞。`));
+  ctl(`rev-${h.round}`,c=>{const p=el('div','panel'),od=oddOne(h);p.append(el('h2',null,od?`只差 ${h.names[od]} 一個人！`:`還沒一致・${lab}`),el('p',null,`${h.st.n} 人裡最多 ${h.st.max} 人寫一樣，共 ${h.st.distinct} 種詞。`));
     const r=el('div','row'),b=el('button','btn hot','下一輪');b.onclick=()=>send({t:'next'});const e=el('button','btn ghost','結束遊戲看總結');e.onclick=()=>send({t:'end'});r.append(b,e);p.append(r);c.append(p)});
 }
 function renderOver(brd){
@@ -259,6 +312,24 @@ function renderOver(brd){
       const box=(k,h)=>{const d=el('div','box');d.append(el('div','k',k),el('div','v',`第 ${h.round} 輪・${rating(h.st)[0]}`),el('div',null,`${h.st.n} 人中最多 ${h.st.max} 人一樣，${h.st.distinct} 種詞`));return d};
       sum.append(box('默契最佳的一輪',best),box('默契最不佳的一輪',worst));
       const a=el('div','box');a.append(el('div','k','整局'),el('div','v',`共 ${H.length} 輪`),el('div',null,`平均每輪 ${Math.round(avg*100)}% 的人寫一樣`));sum.append(a);
+      const near=H.filter(x=>oddOne(x)),cnt={},nm={};near.forEach(x=>{const o=oddOne(x);cnt[o]=(cnt[o]||0)+1;nm[o]=x.names[o]});
+      const nb=el('div','box');nb.append(el('div','k','差點贏的回合'));
+      if(near.length){nb.append(el('div','v',near.map(x=>`第 ${x.round} 輪`).join('、')));near.forEach(x=>nb.append(el('div',null,`第 ${x.round} 輪只差 ${x.names[oddOne(x)]}`)))}
+      else nb.append(el('div','v','沒有'),el('div',null,'沒有哪一輪是只差一個人'));
+      sum.append(nb);
+      const tb=el('div','box');tb.append(el('div','k','最常「就差他一個」'));
+      const mx=Math.max(0,...Object.values(cnt));
+      if(mx){const who=Object.keys(cnt).filter(k=>cnt[k]===mx).map(k=>nm[k]);tb.append(el('div','v',who.join('、')),el('div',null,`差他一個就全對，共 ${mx} 次`))}
+      else tb.append(el('div','v','沒有人'),el('div',null,'還沒有人害大家只差一個'));
+      sum.append(tb);
+      const T=view.tally||{bump:{},poopSent:{},poopGot:{}};
+      const top1=o=>{const ks=Object.keys(o||{});if(!ks.length)return null;const m=Math.max(...ks.map(k=>o[k]));return{who:ks.filter(k=>o[k]===m).map(nameOf).join('、'),n:m}};
+      const tB=top1(T.bump),tP=top1(T.poopGot),tS=top1(T.poopSent);
+      if(tB||tP||tS){const fb=el('div','box');fb.append(el('div','k','互動'));
+        if(tB)fb.append(el('div',null,`👊 擊拳王：${tB.who}（${tB.n} 次）`));
+        if(tS)fb.append(el('div',null,`💩 最愛丟大便：${tS.who}（${tS.n} 次）`));
+        if(tP)fb.append(el('div',null,`💩 被丟最多：${tP.who}（${tP.n} 次）`));
+        sum.append(fb)}
       p.append(sum)}
     const r=el('div','row'),b=el('button','btn hot','再玩一局');b.onclick=()=>send({t:'again'});r.append(b);p.append(r);c.append(p)});
 }
@@ -269,6 +340,45 @@ function renderHist(){
     const d=el('div');x.part.forEach(c=>d.append(el('span','chip',`${x.names[c]}：${x.words[c]}`)));li.append(d);ol.append(li)});
 }
 
+/* ---------- 聊天與互動 ---------- */
+let chatOpen=false,seen=+(LS.get('tc-seen-'+room)||0),chatLen=-1,fxTarget=null;
+function renderChat(){
+  const ok=!!(view&&joined());$('#chatBtn').hidden=!ok||chatOpen;
+  if(!ok){$('#chatSheet').hidden=true;return}
+  const ch=view.chat||[],last=ch.length?ch[ch.length-1].ts:0;
+  if(chatOpen&&last>seen){seen=last;LS.set('tc-seen-'+room,String(seen))}
+  const unread=ch.filter(m=>m.ts>seen&&m.from!==view.me).length;$('#badge').textContent=unread?String(unread):'';
+  const sig=ch.length+':'+last;if(sig===chatLen)return;chatLen=sig;
+  const box=$('#msgs'),atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<40;box.textContent='';
+  if(!ch.length)box.append(el('div','msg sys','還沒有訊息，說聲嗨吧'));
+  ch.forEach(m=>{const d=el('div','msg'+(m.from===view.me?' mine':''));if(m.from!==view.me)d.append(el('span','nm',m.name));d.append(document.createTextNode(m.text));box.append(d)});
+  if(atEnd||chatOpen)box.scrollTop=box.scrollHeight;
+}
+function setChat(o){chatOpen=o;$('#chatSheet').hidden=!o;if(o){$('#fxSheet').hidden=true;chatLen=-1}renderChat();if(o)setTimeout(()=>{const b=$('#msgs');b.scrollTop=b.scrollHeight},0)}
+$('#chatBtn').onclick=()=>setChat(true);
+$('#chatClose').onclick=()=>setChat(false);
+$('#chatForm').onsubmit=e=>{e.preventDefault();const i=$('#chatIn'),t=i.value.trim();if(!t)return;send({t:'chat',text:t});i.value='';i.focus()};
+function openFx(c){fxTarget=c;$('#fxTitle').textContent='對 '+nameOf(c);$('#fxSheet').hidden=false;$('#chatSheet').hidden=true;chatOpen=false;renderChat()}
+function closeFx(){fxTarget=null;$('#fxSheet').hidden=true;renderChat()}
+$('#fxClose').onclick=closeFx;
+$('#fxBump').onclick=()=>{if(fxTarget)send({t:'fx',to:fxTarget,kind:'bump'});closeFx()};
+$('#fxPoop').onclick=()=>{if(fxTarget)send({t:'fx',to:fxTarget,kind:'poop'});closeFx()};
+function toast(t){const d=el('div','toast',t);$('#toasts').append(d);setTimeout(()=>d.remove(),2600);const all=$('#toasts').children;if(all.length>3)all[0].remove()}
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function fxShow(e){
+  const me=view&&view.me,bump=e.kind==='bump',emo=bump?'👊':'💩';
+  if(e.to===me)toast(bump?`${e.fromName} 跟你擊拳 👊`:`${e.fromName} 對你丟大便 💩`);
+  else if(e.from===me)toast(bump?`你跟 ${e.toName} 擊拳 👊`:`你對 ${e.toName} 丟大便 💩`);
+  else toast(bump?`${e.fromName} 跟 ${e.toName} 擊拳 👊`:`${e.fromName} 對 ${e.toName} 丟大便 💩`);
+  const card=document.querySelector(`.card[data-cid="${CSS.escape(e.to)}"]`);
+  if(card){card.classList.remove('hit');void card.offsetWidth;card.classList.add('hit')}
+  if(e.to!==me||calm)return;
+  const b=el('div','boom');b.append(el('span',null,emo));document.body.append(b);setTimeout(()=>b.remove(),950);
+  try{navigator.vibrate&&navigator.vibrate(bump?60:[80,40,80])}catch(x){}
+  if(!bump){const w=$('.wrap');w.classList.remove('shake');void w.offsetWidth;w.classList.add('shake');
+    for(let i=0;i<10;i++){const r=el('div','rain','💩');r.style.left=Math.random()*92+'vw';r.style.animationDelay=(Math.random()*.5)+'s';document.body.append(r);setTimeout(()=>r.remove(),2100)}}
+}
+
 /* ---------- 啟動 ---------- */
 if(room&&!/^[a-z0-9]{4,12}$/.test(room)){note('房間連結格式不對。');room=null}
 function boot(){
@@ -276,6 +386,7 @@ if(!room){render();return}
 isHost=params.get('host')==='1'||LS.get('tc-hostof')===room;
 if(isHost){LS.set('tc-hostof',room);if(params.get('host'))history.replaceState(null,'','?room='+room);
   try{G=JSON.parse(LS.get('tc-host-'+room))||freshGame()}catch(e){G=freshGame()}
+  G.chat=G.chat||[];G.tally=G.tally||freshTally();
   view=viewFor(cid);render();hostOpen()}
 else{render();guestOpen()}
 }
